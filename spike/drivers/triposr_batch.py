@@ -72,7 +72,10 @@ def main() -> None:
 
     results = {"device": device, "load_s": load_s, "photos": {}}
     for path in photos:
-        stem = os.path.splitext(os.path.basename(path))[0]
+        # cutouts are all named cutout.png; the photo's identity is its dir
+        stem = os.path.basename(os.path.dirname(path)) or os.path.splitext(
+            os.path.basename(path)
+        )[0]
         photo_out = os.path.join(out_dir, stem)
         os.makedirs(photo_out, exist_ok=True)
         entry = {"ok": False}
