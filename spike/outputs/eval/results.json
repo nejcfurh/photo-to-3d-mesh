@@ -1,0 +1,345 @@
+{
+  "triposr": {
+    "device": "mps",
+    "load_s": 2.512503147125244,
+    "photos": {
+      "car": {
+        "ok": true,
+        "generate_s": 4.483319997787476,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/car/triposr/mesh.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/car/triposr/mesh.glb",
+          "parses": true,
+          "vertices": 41552,
+          "faces": 82944,
+          "has_uv_texture": false,
+          "has_vertex_colors": true,
+          "watertight": false,
+          "watertight_after_repair": true
+        }
+      },
+      "coca-cola": {
+        "ok": true,
+        "generate_s": 3.934183120727539,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/coca-cola/triposr/mesh.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/coca-cola/triposr/mesh.glb",
+          "parses": true,
+          "vertices": 24371,
+          "faces": 48688,
+          "has_uv_texture": false,
+          "has_vertex_colors": true,
+          "watertight": false,
+          "watertight_after_repair": true
+        }
+      },
+      "cube": {
+        "ok": true,
+        "generate_s": 3.830860137939453,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/cube/triposr/mesh.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/cube/triposr/mesh.glb",
+          "parses": true,
+          "vertices": 120092,
+          "faces": 239816,
+          "has_uv_texture": false,
+          "has_vertex_colors": true,
+          "watertight": false,
+          "repair_tool": "pymeshfix",
+          "watertight_after_repair": true
+        }
+      },
+      "dinosaur": {
+        "ok": true,
+        "generate_s": 3.8191819190979004,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/dinosaur/triposr/mesh.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/dinosaur/triposr/mesh.glb",
+          "parses": true,
+          "vertices": 46598,
+          "faces": 93020,
+          "has_uv_texture": false,
+          "has_vertex_colors": true,
+          "watertight": false,
+          "watertight_after_repair": true
+        }
+      },
+      "laptop-stand": {
+        "ok": true,
+        "generate_s": 3.802008867263794,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/laptop-stand/triposr/mesh.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/laptop-stand/triposr/mesh.glb",
+          "parses": true,
+          "vertices": 36843,
+          "faces": 73560,
+          "has_uv_texture": false,
+          "has_vertex_colors": true,
+          "watertight": false,
+          "watertight_after_repair": true
+        }
+      },
+      "laptop": {
+        "ok": true,
+        "generate_s": 3.8220391273498535,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/laptop/triposr/mesh.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/laptop/triposr/mesh.glb",
+          "parses": true,
+          "vertices": 76248,
+          "faces": 152132,
+          "has_uv_texture": false,
+          "has_vertex_colors": true,
+          "watertight": false,
+          "repair_tool": "pymeshfix",
+          "watertight_after_repair": true
+        }
+      },
+      "logo": {
+        "ok": true,
+        "generate_s": 3.7631399631500244,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/logo/triposr/mesh.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/logo/triposr/mesh.glb",
+          "parses": true,
+          "vertices": 21422,
+          "faces": 42772,
+          "has_uv_texture": false,
+          "has_vertex_colors": true,
+          "watertight": false,
+          "watertight_after_repair": true
+        }
+      },
+      "logo2": {
+        "ok": true,
+        "generate_s": 3.798374891281128,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/logo2/triposr/mesh.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/logo2/triposr/mesh.glb",
+          "parses": true,
+          "vertices": 36871,
+          "faces": 73592,
+          "has_uv_texture": false,
+          "has_vertex_colors": true,
+          "watertight": false,
+          "watertight_after_repair": true
+        }
+      },
+      "racket": {
+        "ok": true,
+        "generate_s": 3.7835047245025635,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/racket/triposr/mesh.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/racket/triposr/mesh.glb",
+          "parses": true,
+          "vertices": 22402,
+          "faces": 44760,
+          "has_uv_texture": false,
+          "has_vertex_colors": true,
+          "watertight": false,
+          "watertight_after_repair": true
+        }
+      },
+      "stadium": {
+        "ok": true,
+        "generate_s": 3.8038699626922607,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/stadium/triposr/mesh.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/stadium/triposr/mesh.glb",
+          "parses": true,
+          "vertices": 53160,
+          "faces": 106132,
+          "has_uv_texture": false,
+          "has_vertex_colors": true,
+          "watertight": false,
+          "watertight_after_repair": true
+        }
+      }
+    },
+    "peak_rss_gb": 3.76365056
+  },
+  "trellis": {
+    "photos": {
+      "car": {
+        "ok": true,
+        "wall_s": 223.61895990371704,
+        "load_s": 85.0,
+        "generate_s": 134.9,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/car/trellis/model.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/car/trellis/model.glb",
+          "parses": true,
+          "vertices": 175811,
+          "faces": 185307,
+          "has_uv_texture": true,
+          "has_vertex_colors": false,
+          "watertight": false,
+          "repair_tool": "pymeshfix",
+          "watertight_after_repair": true
+        }
+      },
+      "coca-cola": {
+        "ok": true,
+        "wall_s": 203.9470248222351,
+        "load_s": 85.0,
+        "generate_s": 114.8,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/coca-cola/trellis/model.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/coca-cola/trellis/model.glb",
+          "parses": true,
+          "vertices": 155903,
+          "faces": 178137,
+          "has_uv_texture": true,
+          "has_vertex_colors": false,
+          "watertight": false,
+          "repair_tool": "pymeshfix",
+          "watertight_after_repair": true
+        }
+      },
+      "cube": {
+        "ok": true,
+        "wall_s": 359.91232419013977,
+        "load_s": 95.0,
+        "generate_s": 257.8,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/cube/trellis/model.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/cube/trellis/model.glb",
+          "parses": true,
+          "vertices": 215013,
+          "faces": 197853,
+          "has_uv_texture": true,
+          "has_vertex_colors": false,
+          "watertight": false,
+          "repair_tool": "pymeshfix",
+          "watertight_after_repair": true
+        }
+      },
+      "dinosaur": {
+        "ok": true,
+        "wall_s": 169.77110695838928,
+        "load_s": 86.0,
+        "generate_s": 81.3,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/dinosaur/trellis/model.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/dinosaur/trellis/model.glb",
+          "parses": true,
+          "vertices": 152271,
+          "faces": 192940,
+          "has_uv_texture": true,
+          "has_vertex_colors": false,
+          "watertight": false,
+          "repair_tool": "pymeshfix",
+          "watertight_after_repair": true
+        }
+      },
+      "laptop-stand": {
+        "ok": true,
+        "wall_s": 154.43619108200073,
+        "load_s": 82.0,
+        "generate_s": 71.2,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/laptop-stand/trellis/model.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/laptop-stand/trellis/model.glb",
+          "parses": true,
+          "vertices": 91501,
+          "faces": 115511,
+          "has_uv_texture": true,
+          "has_vertex_colors": false,
+          "watertight": false,
+          "repair_tool": "pymeshfix",
+          "watertight_after_repair": true
+        }
+      },
+      "laptop": {
+        "ok": true,
+        "wall_s": 236.26026916503906,
+        "load_s": 81.0,
+        "generate_s": 150.7,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/laptop/trellis/model.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/laptop/trellis/model.glb",
+          "parses": true,
+          "vertices": 177045,
+          "faces": 188597,
+          "has_uv_texture": true,
+          "has_vertex_colors": false,
+          "watertight": false,
+          "repair_tool": "pymeshfix",
+          "watertight_after_repair": true
+        }
+      },
+      "logo": {
+        "ok": true,
+        "wall_s": 186.34106302261353,
+        "load_s": 81.0,
+        "generate_s": 103.4,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/logo/trellis/model.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/logo/trellis/model.glb",
+          "parses": true,
+          "vertices": 123606,
+          "faces": 197318,
+          "has_uv_texture": true,
+          "has_vertex_colors": false,
+          "watertight": false,
+          "repair_tool": "pymeshfix",
+          "watertight_after_repair": true
+        }
+      },
+      "logo2": {
+        "ok": true,
+        "wall_s": 204.24453210830688,
+        "load_s": 83.0,
+        "generate_s": 118.8,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/logo2/trellis/model.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/logo2/trellis/model.glb",
+          "parses": true,
+          "vertices": 140242,
+          "faces": 195290,
+          "has_uv_texture": true,
+          "has_vertex_colors": false,
+          "watertight": false,
+          "repair_tool": "pymeshfix",
+          "watertight_after_repair": true
+        }
+      },
+      "racket": {
+        "ok": true,
+        "wall_s": 183.53396677970886,
+        "load_s": 83.0,
+        "generate_s": 97.8,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/racket/trellis/model.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/racket/trellis/model.glb",
+          "parses": true,
+          "vertices": 184265,
+          "faces": 197473,
+          "has_uv_texture": true,
+          "has_vertex_colors": false,
+          "watertight": false,
+          "repair_tool": "pymeshfix",
+          "watertight_after_repair": true
+        }
+      },
+      "stadium": {
+        "ok": true,
+        "wall_s": 232.8899941444397,
+        "load_s": 79.0,
+        "generate_s": 150.0,
+        "glb": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/stadium/trellis/model.glb",
+        "qa": {
+          "path": "/Users/NF7/Desktop/WebDev/Projects/photo-to-3d-mesh/spike/outputs/eval/stadium/trellis/model.glb",
+          "parses": true,
+          "vertices": 150368,
+          "faces": 197732,
+          "has_uv_texture": true,
+          "has_vertex_colors": false,
+          "watertight": false,
+          "repair_tool": "pymeshfix",
+          "watertight_after_repair": true
+        }
+      }
+    }
+  }
+}
