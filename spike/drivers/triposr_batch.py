@@ -26,6 +26,20 @@ from PIL import Image
 from tsr.system import TSR
 from tsr.utils import resize_foreground
 
+# torchmcubes only accepts CPU tensors; upstream avoids this by forcing the
+# whole model to CPU when CUDA is absent. Keep inference on MPS and hop to
+# CPU just for marching cubes.
+import tsr.models.isosurface as _iso
+
+_orig_mc = _iso.marching_cubes
+
+
+def _mc_on_cpu(vol, threshold):
+    return _orig_mc(vol.detach().cpu(), threshold)
+
+
+_iso.marching_cubes = _mc_on_cpu
+
 
 def load_model(device: str) -> TSR:
     model = TSR.from_pretrained(
