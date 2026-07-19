@@ -1,8 +1,8 @@
-"""Mesh QA for spike outputs. Runs inside spike/venvs/triposr (has trimesh).
+"""Mesh QA. Runs inside the trellis venv (has trimesh + pymeshfix).
 
 For each GLB: does it parse, vertex/face counts, texture presence,
-watertightness, and whether trimesh hole-filling gets it watertight
-(the 3D-printing half of the kill criterion).
+watertightness, and whether hole-filling gets it watertight
+(the 3D-printing requirement).
 
 Usage: python check_mesh.py mesh1.glb [mesh2.glb ...]  → JSON on stdout
 """
