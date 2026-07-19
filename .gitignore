@@ -1,0 +1,19 @@
+# Python
+.venv/
+venvs/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+dist/
+
+# Spike artifacts — inputs/outputs stay local, results tables are committed
+spike/test-photos/
+spike/outputs/
+
+# Model repos vendored locally during the spike
+spike/vendor/
+
+# OS
+.DS_Store
