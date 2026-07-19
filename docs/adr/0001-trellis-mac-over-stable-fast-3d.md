@@ -17,6 +17,6 @@ The v0 spike tests **trellis-mac** (MIT-licensed Apple Silicon port of Microsoft
 
 ## Consequences
 
-- No HF gating or Stability license obligations in the default path; both candidates are MIT.
+- No Stability license obligations; both candidates' code is MIT. **Correction (found during setup):** trellis-mac is not gating-free — it depends on two gated HF uploads: facebook/dinov3-vitl16-pretrain-lvd1689m (Meta custom license) and briaai/RMBG-2.0 (CC BY-NC 4.0, non-commercial). Acceptable for personal use; distribution or commercial use requires revisiting (RMBG could potentially be replaced by rembg in our own pipeline). TripoSR remains fully ungated.
 - ~15GB weight download and a 24GB+ memory floor for the primary model — acceptable for the author's machine; revisit if distribution targets smaller Macs (TripoSR becomes the low-memory fallback).
 - Output format expectations (PBR GLB from TRELLIS vs vertex colors from TripoSR) differ; the viewer and export pipeline must be validated against whichever model wins the spike.
