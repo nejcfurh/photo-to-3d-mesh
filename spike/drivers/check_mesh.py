@@ -42,7 +42,23 @@ def check(path: str) -> dict:
             repaired = mesh.copy()
             trimesh.repair.fill_holes(repaired)
             trimesh.repair.fix_normals(repaired)
-            r["watertight_after_repair"] = bool(repaired.is_watertight)
+            watertight = bool(repaired.is_watertight)
+            if not watertight:
+                # trimesh fill_holes only closes simple holes; pymeshfix does a
+                # full manifold reconstruction (what the app's print-export
+                # path would use). Loses vertex colors/UVs — geometry check only.
+                import pymeshfix
+
+                import numpy as np
+
+                vclean, fclean = pymeshfix.clean_from_arrays(
+                    np.ascontiguousarray(mesh.vertices, dtype=np.float64),
+                    np.ascontiguousarray(mesh.faces, dtype=np.int32),
+                )
+                fixed = trimesh.Trimesh(vertices=vclean, faces=fclean)
+                watertight = bool(fixed.is_watertight)
+                r["repair_tool"] = "pymeshfix"
+            r["watertight_after_repair"] = watertight
         else:
             r["watertight_after_repair"] = True
     except Exception as e:

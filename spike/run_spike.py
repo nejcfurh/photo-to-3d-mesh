@@ -130,7 +130,9 @@ def qa_meshes(results: dict) -> None:
             [TRIPOSR_PY, os.path.join(SPIKE, "drivers", "check_mesh.py"), *globs],
             capture_output=True, text=True, check=True,
         )
-        for check in json.loads(proc.stdout):
+        # pymeshfix's C++ layer prints warnings to stdout ahead of the JSON
+        payload = proc.stdout[proc.stdout.index("[") :]
+        for check in json.loads(payload):
             for entry in model_results["photos"].values():
                 if entry.get("glb") == check["path"]:
                     entry["qa"] = check
