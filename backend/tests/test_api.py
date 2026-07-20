@@ -20,8 +20,25 @@ def wait_for(client: TestClient, job_id: str, status: str, timeout: float = 2.0)
     raise AssertionError(f"job {job_id} never reached {status}: {body}")
 
 
-def make_client(runner, tmp_path) -> TestClient:
-    return TestClient(create_app(runner=runner, output_dir=tmp_path))
+def make_client(runner, tmp_path, printer=None) -> TestClient:
+    return TestClient(create_app(runner=runner, printer=printer, output_dir=tmp_path))
+
+
+FAKE_REPORT = {
+    "status": "healthy",
+    "triangles": 12345,
+    "watertight": True,
+    "volume_mm3": 100.0,
+    "non_manifold_edges": 0,
+    "boundary_edges": 0,
+    "dimensions_mm": [10.0, 20.0, 50.0],
+    "components_removed": 3,
+}
+
+
+def fake_printer(glb, stl, *, height_mm, origin):
+    stl.write_bytes(b"solid")
+    return {**FAKE_REPORT, "dimensions_mm": [10.0, 20.0, height_mm]}
 
 
 def instant_success(job: Job, mgr: JobManager) -> None:
@@ -103,6 +120,47 @@ def test_unknown_job_is_404(tmp_path):
     client = make_client(instant_success, tmp_path)
     assert client.get("/generations/nope").status_code == 404
     assert client.delete("/generations/nope").status_code == 404
+
+
+def test_printable_after_done_returns_stl_and_report(tmp_path):
+    client = make_client(instant_success, tmp_path, printer=fake_printer)
+    job_id = client.post("/generations", files={"photo": PNG}).json()["id"]
+    wait_for(client, job_id, "done")
+
+    res = client.post(f"/generations/{job_id}/printable", json={"target_height_mm": 80})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["stl_url"] == f"/files/{job_id}/model.stl"
+    assert body["report"]["watertight"] is True
+    assert body["report"]["dimensions_mm"][2] == 80
+    assert client.get(f"/files/{job_id}/model.stl").status_code == 200
+
+
+def test_printable_before_done_is_409(tmp_path):
+    gate = threading.Event()
+
+    def blocking(job, mgr):
+        mgr.update(job, status=JobStatus.generating, progress=0.3)
+        gate.wait(timeout=2)
+
+    client = make_client(blocking, tmp_path, printer=fake_printer)
+    job_id = client.post("/generations", files={"photo": PNG}).json()["id"]
+    wait_for(client, job_id, "generating")
+
+    assert client.post(f"/generations/{job_id}/printable", json={}).status_code == 409
+    gate.set()
+
+
+def test_printable_rejects_bad_height(tmp_path):
+    client = make_client(instant_success, tmp_path, printer=fake_printer)
+    job_id = client.post("/generations", files={"photo": PNG}).json()["id"]
+    wait_for(client, job_id, "done")
+    assert client.post(f"/generations/{job_id}/printable", json={"target_height_mm": -5}).status_code == 422
+
+
+def test_printable_unknown_job_is_404(tmp_path):
+    client = make_client(instant_success, tmp_path, printer=fake_printer)
+    assert client.post("/generations/nope/printable", json={}).status_code == 404
 
 
 def test_runner_returning_without_terminal_status_fails_safe(tmp_path):

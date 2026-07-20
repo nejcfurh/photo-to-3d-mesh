@@ -46,7 +46,10 @@ export function ProgressRing({ progress, label, onCancel }: ProgressRingProps) {
         </div>
       </div>
       <p className="text-[15px] text-muted">{label}</p>
-      <button className="btn btn-ghost" onClick={onCancel}>
+      <button
+        className="btn btn-ghost hover:border-red-500 hover:bg-red-500/10 hover:text-red-500 hover:opacity-100"
+        onClick={onCancel}
+      >
         Cancel
       </button>
     </div>

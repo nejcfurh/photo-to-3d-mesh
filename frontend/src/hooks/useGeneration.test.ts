@@ -18,6 +18,7 @@ function clientWithStatuses(statuses: GenerationJob[]): GenerationClient {
       return Promise.resolve(next)
     }),
     cancel: vi.fn().mockResolvedValue(undefined),
+    makePrintable: vi.fn(),
   }
 }
 
@@ -57,6 +58,7 @@ describe('useGeneration', () => {
       create: vi.fn().mockRejectedValue(new BusyError()),
       get: vi.fn(),
       cancel: vi.fn(),
+      makePrintable: vi.fn(),
     }
     const { result } = renderHook(() => useGeneration(client))
 
@@ -105,6 +107,7 @@ describe('useGeneration', () => {
         return Promise.resolve(job({ status: 'done', progress: 1, glbUrl: '/m.glb' }))
       }),
       cancel: vi.fn(),
+      makePrintable: vi.fn(),
     }
     const { result } = renderHook(() => useGeneration(client))
 

@@ -36,4 +36,25 @@ export const mockClient: GenerationClient = {
   async cancel() {
     cancelled = true
   },
+
+  async makePrintable(_id, opts = {}) {
+    await delay(1400)
+    const height = opts.targetHeightMm ?? 50
+    const stl =
+      'solid mock\nfacet normal 0 0 0\nouter loop\n' +
+      'vertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid mock\n'
+    return {
+      stlUrl: `data:model/stl;charset=utf-8,${encodeURIComponent(stl)}`,
+      report: {
+        status: 'healthy',
+        triangles: 148230,
+        watertight: true,
+        volumeMm3: 24.6,
+        nonManifoldEdges: 0,
+        boundaryEdges: 0,
+        dimensionsMm: [32, 41, height],
+        componentsRemoved: 7,
+      },
+    }
+  },
 }
