@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Per-job artifacts (input photos, cutouts, meshes) — regenerated at runtime
+outputs/

@@ -26,7 +26,7 @@ export function UploadZone({ file, previewUrl, onSelect, onGenerate }: UploadZon
 
   return (
     <div
-      className={`mt-3 flex w-full max-w-[640px] cursor-pointer items-center gap-3.5 rounded-[28px] border bg-surface/70 py-3.5 pr-3.5 pl-4.5 backdrop-blur-xl transition-shadow ${
+      className={`mt-3 flex w-full max-w-[640px] cursor-pointer items-center gap-3.5 rounded-[28px] border bg-surface-2/80 py-3.5 pr-3.5 pl-4.5 shadow-[var(--shadow)] backdrop-blur-xl transition-shadow ${
         dragging
           ? 'border-accent shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_18%,transparent)]'
           : 'border-line hover:border-accent'

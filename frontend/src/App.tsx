@@ -6,6 +6,7 @@ import { UploadZone } from './components/UploadZone'
 import { ProgressRing } from './components/ProgressRing'
 import { ModelViewer } from './components/ModelViewer'
 import { Background } from './components/Background'
+import { PrintPanel } from './components/PrintPanel'
 
 const STAGE_LABELS: Partial<Record<JobStatus, string>> = {
   queued: 'Waiting for the worker…',
@@ -35,8 +36,8 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col">
       <Background />
-      <header className="px-7 py-5 font-mono text-xs font-medium tracking-[0.15em] text-muted">
-        <span className="text-accent">▲</span> photo→mesh
+      <header className="px-7 py-5 font-mono text-lg font-semibold tracking-[0.12em] text-fg">
+        <span className="text-accent text-xl">▲</span> photo→mesh
       </header>
 
       {/* -mt-16 keeps content optically centered despite the header */}
@@ -87,6 +88,7 @@ export default function App() {
                 New photo
               </button>
             </div>
+            <PrintPanel jobId={state.job.id} />
           </div>
         )}
 

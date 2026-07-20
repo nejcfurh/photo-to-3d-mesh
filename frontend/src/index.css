@@ -3,27 +3,33 @@
 :root {
   --bg: #ffffff;
   --fg: #1a1a1e;
-  --muted: #71717a;
+  --muted: #6b6b76;
   --line: #e4e4e7;
   --surface: #fafafa;
+  --surface-2: #ffffff;
   --accent: #4f46e5;
   --accent-2: #0891b2;
   --accent-fg: #ffffff;
   --title-glow: transparent;
+  --shadow: 0 12px 40px -12px rgb(0 0 0 / 0.18);
+  --shadow-sm: 0 2px 10px -2px rgb(0 0 0 / 0.1);
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e0e12;
-    --fg: #ececef;
-    --muted: #9d9da6;
-    --line: #2b2b30;
-    --surface: #1a1a1e;
-    --accent: #7c8cf8;
-    --accent-2: #22d3ee;
-    --accent-fg: #111113;
-    --title-glow: color-mix(in srgb, var(--accent) 35%, transparent);
+    --bg: #0a0a0e;
+    --fg: #f3f3f6;
+    --muted: #9ea0ad;
+    --line: #292932;
+    --surface: #15151b;
+    --surface-2: #1d1d27;
+    --accent: #8b93ff;
+    --accent-2: #34d6ee;
+    --accent-fg: #0a0a0e;
+    --title-glow: color-mix(in srgb, var(--accent) 40%, transparent);
+    --shadow: 0 16px 50px -12px rgb(0 0 0 / 0.55);
+    --shadow-sm: 0 3px 14px -3px rgb(0 0 0 / 0.45);
   }
 }
 
@@ -33,6 +39,7 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
   --color-accent-fg: var(--accent-fg);
@@ -47,28 +54,57 @@
 
 @layer components {
   .btn {
-    @apply cursor-pointer rounded-full border border-transparent px-5 py-2.5 text-[15px] font-medium no-underline transition-opacity hover:opacity-85;
+    @apply inline-flex cursor-pointer items-center justify-center rounded-full px-5 py-2.5 text-[15px] font-semibold no-underline;
+    border: 1px solid transparent;
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease,
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      filter 0.15s ease;
   }
 
+  /* primary action carries the brand gradient (same as the hero title) */
   .btn-primary {
-    @apply bg-accent text-accent-fg;
+    background-image: linear-gradient(120deg, var(--accent), var(--accent-2));
+    color: var(--accent-fg);
+    box-shadow: 0 6px 22px -8px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+    box-shadow: 0 12px 30px -10px color-mix(in srgb, var(--accent) 65%, transparent);
   }
 
   .btn-ghost {
-    @apply border-line bg-transparent text-fg;
+    border-color: var(--line);
+    background: transparent;
+    color: var(--fg);
+  }
+  .btn-ghost:hover {
+    border-color: color-mix(in srgb, var(--fg) 28%, transparent);
+    background: color-mix(in srgb, var(--fg) 6%, transparent);
+  }
+
+  /* elevated card surface */
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--surface-2);
+    box-shadow: var(--shadow);
   }
 
   /* ambient gradient blooms behind everything */
   .bg-blooms {
     background-image:
       radial-gradient(
-        640px circle at 18% -5%,
-        color-mix(in srgb, var(--accent) 13%, transparent),
-        transparent 70%
+        720px circle at 16% -8%,
+        color-mix(in srgb, var(--accent) 20%, transparent),
+        transparent 68%
       ),
       radial-gradient(
-        720px circle at 92% 92%,
-        color-mix(in srgb, var(--accent-2) 11%, transparent),
+        820px circle at 94% 96%,
+        color-mix(in srgb, var(--accent-2) 16%, transparent),
         transparent 70%
       );
   }
