@@ -12,13 +12,18 @@ interface JobDto {
   error?: string | null
 }
 
+/** Artifact paths come back rooted at the backend (`/files/...`); route them
+ *  through the same `/api` proxy the JSON calls use. */
+const withBase = (path: string | null | undefined) =>
+  path ? `${BASE}${path}` : undefined
+
 function toJob(dto: JobDto): GenerationJob {
   return {
     id: dto.id,
     status: dto.status,
     progress: dto.progress,
-    cutoutUrl: dto.cutout_url ?? undefined,
-    glbUrl: dto.glb_url ?? undefined,
+    cutoutUrl: withBase(dto.cutout_url),
+    glbUrl: withBase(dto.glb_url),
     error: dto.error ?? undefined,
   }
 }
