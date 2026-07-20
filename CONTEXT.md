@@ -32,4 +32,4 @@ Fully local macOS app that turns a single photo into a textured 3D mesh.
 - Python env managed with `uv`, Python version pinned to whatever trellis-mac requires (not the system 3.14), all dependencies frozen in a lockfile.
 - Model weights live in the default Hugging Face cache (`~/.cache/huggingface`), not in the project.
 - Backend port: 8137 (avoiding 7860, Gradio's default, to prevent collisions with other local ML tools).
-- Frontend (v0.5): React + TypeScript + Vite + React Three Fiber.
+- Frontend (v0.5): React 19 + TypeScript + Vite + Tailwind CSS v4 + React Three Fiber. Dev server proxies `/api` → backend on 8137; `npm run dev:mock` simulates the backend for UI work.
