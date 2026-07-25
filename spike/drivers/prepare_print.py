@@ -74,14 +74,50 @@ FLOATER_MIN_FRACTION = 0.005
 # watertight and manifold), so topology alone cannot say the STL is usable.
 # Both directions are needed: deviation alone passes a wedge that sits on the
 # car's surface, coverage alone passes a shape that swallows the car in a blob.
-DEVIATION_ERROR_VOX = 4.0
-DEVIATION_WARN_VOX = 2.5
+#
+# These stay in VOXELS deliberately. They bound discretisation error, which is
+# what scales with the grid: measured deviation is ~2.3 voxels at 256, 384 and
+# 512 alike. Re-expressing them as fixed physical distances was tried and is
+# wrong in both directions — it makes them meaninglessly loose at high
+# resolution and fails a legitimate res-96 export outright.
+# Deviation is a discretisation bound so it stays in voxels, but it does creep
+# with resolution: the same car reads 1.98 at res 96 and 2.52 at 512. Bands are
+# set from that observed range rather than the original guess of 2.5, which the
+# 512 export grazed. A collapsed remesh scores 62.5, so the error band keeps an
+# order of magnitude of margin regardless.
+DEVIATION_ERROR_VOX = 6.0
+DEVIATION_WARN_VOX = 3.0
 COVERAGE_ERROR = 0.80
-COVERAGE_WARN = 0.95
+# Coverage does shift with resolution, but as a real change in behaviour, not a
+# units artifact: a finer grid tracks the source more tightly and stops
+# blanketing torn spikes a coarser one bridged over, so the same cars read 0.986
+# at 256 and 0.951 at the 384 default. Calibrated on the sample to hand — cars
+# and mug 0.949-0.999, thin-strut laptop stand 0.917, collapsed wedge 0.038 —
+# so this sits between the healthy population and the marginal one.
+COVERAGE_WARN = 0.93
 # How close a source point must be to count as reproduced.
 COVERAGE_TOLERANCE_VOX = 2.0
 # Depth below which a source surface counts as interior, not part of the hull.
+# Unlike the tolerances above this one describes the MODEL — how far behind the
+# glazing a car's cabin sits — so it has to keep a constant physical depth as
+# the grid changes. The floor matters: a source point lands up to a voxel off
+# the occupancy boundary from discretisation alone, so a sub-voxel tolerance
+# selects nothing and leaves coverage undefined.
 OUTER_SURFACE_VOX = 1.5
+REFERENCE_RESOLUTION = 256
+
+
+def physical(tolerance_vox: float, resolution: int) -> float:
+    """A voxel tolerance holding a constant physical size across resolutions.
+
+    Never tightens below the reference value: a point sits up to a voxel off the
+    grid from discretisation alone, so a sub-voxel tolerance measures noise.
+    """
+    return max(tolerance_vox * resolution / REFERENCE_RESOLUTION, tolerance_vox)
+
+
+def hull_tolerance(resolution: int) -> float:
+    return physical(OUTER_SURFACE_VOX, resolution)
 
 
 def weld(mesh: trimesh.Trimesh) -> trimesh.Trimesh:
@@ -174,7 +210,7 @@ def on_outer_surface(points, coarse, solid_shape, origin, pitch, tol=OUTER_SURFA
     return np.abs(coarse[gi[:, 0], gi[:, 1], gi[:, 2]]) <= tol
 
 
-def narrowband_field(mesh: trimesh.Trimesh, solid, coarse, origin, pitch: float):
+def narrowband_field(mesh, solid, coarse, origin, pitch, resolution=REFERENCE_RESOLUTION):
     """Signed field whose zero level is the true surface, to sub-voxel precision.
 
     Both terms have to be right. Taking the sign from the occupancy grid looks
@@ -189,7 +225,8 @@ def narrowband_field(mesh: trimesh.Trimesh, solid, coarse, origin, pitch: float)
     centers = np.array(np.nonzero(band)).T * pitch + origin
 
     tris = np.asarray(mesh.triangles)
-    keep = on_outer_surface(tris.mean(axis=1), coarse, solid.shape, origin, pitch)
+    keep = on_outer_surface(tris.mean(axis=1), coarse, solid.shape, origin, pitch,
+                            tol=hull_tolerance(resolution))
     tris, normals = tris[keep], np.asarray(mesh.face_normals)[keep]
     if len(tris) < 16:  # degenerate input — fall back to the coarse field
         return coarse
@@ -307,8 +344,12 @@ def main() -> None:
     ap.add_argument("output")
     ap.add_argument("--height-mm", type=float, default=50.0)
     ap.add_argument("--origin", choices=["bottom", "center"], default="bottom")
-    ap.add_argument("--resolution", type=int, default=256,
-                    help="voxels across the longest axis — higher = more detail, bigger STL")
+    # Residual step height is one voxel, so resolution sets how visible the
+    # terracing is: 0.62mm at 256 on a 155mm car, 0.41mm at 384, 0.31mm at 512.
+    # Triangle count grows with the square of it, so 384 is the point where the
+    # steps stop reading without the STL becoming unwieldy.
+    ap.add_argument("--resolution", type=int, default=384,
+                    help="voxels across the longest axis — higher = finer steps, bigger STL")
     ap.add_argument("--smooth", type=int, default=4,
                     help="max smoothing iterations; glossy regions get all of them")
     args = ap.parse_args()
@@ -327,7 +368,7 @@ def main() -> None:
     pitch = float(mesh_in.extents.max()) / args.resolution
     solid, origin = solid_volume(mesh_in, pitch)
     coarse = coarse_field(solid)
-    field = narrowband_field(mesh_in, solid, coarse, origin, pitch)
+    field = narrowband_field(mesh_in, solid, coarse, origin, pitch, args.resolution)
 
     verts, faces, _, _ = measure.marching_cubes(field, level=0.0, spacing=(pitch,) * 3)
     mesh = trimesh.Trimesh(vertices=verts + origin, faces=faces, process=False)
@@ -348,13 +389,18 @@ def main() -> None:
     # Measured before the print transform, so both meshes share a frame.
     out_pts, _ = trimesh.sample.sample_surface(mesh, 200_000)
     src_pts, _ = trimesh.sample.sample_surface(mesh_in, 200_000)
-    hull_pts = src_pts[on_outer_surface(src_pts, coarse, solid.shape, origin, pitch)]
+    hull_pts = src_pts[on_outer_surface(src_pts, coarse, solid.shape, origin, pitch,
+                                        tol=hull_tolerance(args.resolution))]
     # output → source: is the STL's surface actually on the object?
     deviation = float(np.percentile(cKDTree(src_pts).query(out_pts, workers=-1)[0], 95) / pitch)
     # source → output: is all of the object still there? A collapsed remesh
     # scores well on deviation alone, because what little it kept is in place.
+    if len(hull_pts) == 0:
+        # No hull to compare against means the gate cannot vouch for anything.
+        # Averaging an empty set yields nan, which silently graded as "warning".
+        sys.exit("Could not identify the model's outer surface")
     back, _ = cKDTree(out_pts).query(hull_pts, workers=-1)
-    coverage = float((back < COVERAGE_TOLERANCE_VOX * pitch).mean())
+    coverage = float((back < physical(COVERAGE_TOLERANCE_VOX, args.resolution) * pitch).mean())
     # Informational only — systematically low on thin-walled models, because the
     # isosurface sits up to half a voxel inside the occupancy grid.
     intended_volume = float(solid.sum()) * pitch**3

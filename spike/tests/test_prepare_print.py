@@ -212,8 +212,45 @@ def test_grade_flags_partial_coverage_as_warning():
     """The old status logic could never return 'warning' — boundary edges imply
     not-watertight, so that branch was unreachable and the amber UI state dead."""
     assert pp.grade(True, 0, 1.0, coverage=0.90, deviation=1.0) == "warning"
-    assert pp.grade(True, 0, 1.0, coverage=1.0, deviation=3.0) == "warning"
+    # between the warn and error deviation bands
+    assert pp.grade(True, 0, 1.0, coverage=1.0, deviation=4.0) == "warning"
     assert pp.grade(True, 0, 1.0, coverage=1.0, deviation=1.0) == "healthy"
+    # the healthy population measures 1.98-2.52 voxels, so it must clear the band
+    assert pp.grade(True, 0, 1.0, coverage=1.0, deviation=2.52) == "healthy"
+
+
+def test_fidelity_gate_does_not_flip_with_resolution():
+    """Coverage and hull depth are physical distances expressed in voxels, so
+    left unscaled they drift with the grid and fail a mesh for being finer —
+    the same car swung 0.99 to 0.85 across resolutions before this was fixed.
+    A model that passes at one resolution must pass at all of them."""
+    import json
+
+    sphere = trimesh.creation.icosphere(subdivisions=4, radius=0.4)
+    with tempfile.TemporaryDirectory() as tmp:
+        glb = Path(tmp) / "in.glb"
+        glb.write_bytes(trimesh.Scene(sphere).export(file_type="glb"))
+        seen = {}
+        for res in (96, 192, 256, 384):
+            proc = subprocess.run(
+                [sys.executable, str(DRIVER), str(glb), str(Path(tmp) / f"{res}.stl"),
+                 "--resolution", str(res)],
+                capture_output=True, text=True,
+            )
+            assert proc.returncode == 0, f"res {res}: {proc.stderr[-400:]}"
+            report = json.loads(proc.stdout)
+            seen[res] = report["status"]
+            assert 0.0 <= report["surface_coverage"] <= 1.0, f"res {res}: coverage out of range"
+        assert set(seen.values()) == {"healthy"}, f"gate flipped with resolution: {seen}"
+
+
+def test_physical_tolerance_never_goes_sub_voxel():
+    """Scaling down is what emptied the hull selection and made coverage nan."""
+    for res in (32, 96, 256, 384, 512):
+        assert pp.physical(pp.OUTER_SURFACE_VOX, res) >= pp.OUTER_SURFACE_VOX
+        assert pp.physical(pp.COVERAGE_TOLERANCE_VOX, res) >= pp.COVERAGE_TOLERANCE_VOX
+    # above the reference it must actually track the grid
+    assert pp.physical(2.0, 512) == 4.0
 
 
 def test_grade_still_rejects_broken_topology():
