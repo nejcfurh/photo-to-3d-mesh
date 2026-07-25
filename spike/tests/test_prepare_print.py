@@ -83,6 +83,77 @@ def test_sdf_beats_binary_marching_cubes_on_a_known_sphere():
     )
 
 
+def _lattice_snap(mesh, pitch, axis=2, horiz_cos=0.80):
+    """How strongly near-horizontal vertices pile up on the voxel lattice.
+
+    0 = free-floating (smooth), 1 = fully snapped (terraced). Wide terraces are
+    invisible to curvature metrics but show up sharply here, which is what the
+    roof of a car suffers from.
+    """
+    n = np.asarray(mesh.vertex_normals)
+    flat = np.abs(n[:, axis]) > horiz_cos
+    assert flat.sum() > 100, "fixture has too little near-horizontal surface"
+    phase = 2 * np.pi * (np.asarray(mesh.vertices)[flat, axis] / pitch % 1.0)
+    return float(np.hypot(np.cos(phase).mean(), np.sin(phase).mean()))
+
+
+def test_shallow_surfaces_do_not_terrace():
+    """A near-horizontal surface is the worst case: its steps are widest and a
+    low-pass filter cannot touch them. The signed field must place those
+    vertices off-lattice."""
+    # Very oblate: a broad shallow top, the same geometry as a car's roof and
+    # windscreen, where the terraces are widest. Measured 0.695 binary vs 0.113
+    # signed, so the bound below catches a regression toward the grid long
+    # before it gets back to binary behaviour.
+    dome = trimesh.creation.icosphere(subdivisions=5, radius=0.5)
+    dome.apply_scale([1.0, 1.0, 0.12])
+
+    binary, pitch = _remesh(dome, 128, use_sdf=False, taubin=12)
+    sdf, _ = _remesh(dome, 128, use_sdf=True, taubin=4)
+
+    binary_snap = _lattice_snap(binary, pitch)
+    sdf_snap = _lattice_snap(sdf, pitch)
+    assert sdf_snap < 0.35, f"shallow surface snapped to the grid: {sdf_snap:.3f}"
+    assert sdf_snap < binary_snap * 0.35, (
+        f"terracing not removed: {sdf_snap:.3f} vs binary {binary_snap:.3f}"
+    )
+
+
+def test_occupancy_clamp_is_one_sided():
+    """Occupancy OVER-covers, so it can veto the vote claiming outside voxels
+    (which is what stopped the 8% inflation) but must not veto the vote carving
+    inside ones — clamping both ways handed the glass back to the grid."""
+    from scipy.spatial import cKDTree
+
+    dome = trimesh.creation.icosphere(subdivisions=4, radius=0.5)
+    dome.apply_scale([1.0, 1.0, 0.35])
+    m0 = pp.weld(dome)
+    pitch = float(m0.extents.max()) / 96
+    solid, origin = pp.solid_volume(m0, pitch)
+    coarse = pp.coarse_field(solid)
+    band = np.abs(coarse) <= pp.BAND_VOXELS
+    centers = np.array(np.nonzero(band)).T * pitch + origin
+    tris = np.asarray(m0.triangles)
+    keep = pp.on_outer_surface(tris.mean(1), coarse, solid.shape, origin, pitch)
+    _, sign = pp.signed_distance_vote(
+        tris[keep], np.asarray(m0.face_normals)[keep],
+        cKDTree(tris[keep].mean(1)), centers,
+    )
+    occupancy = np.where(solid[band], -1.0, 1.0)
+    field = pp.narrowband_field(m0, solid, coarse, origin, pitch)
+
+    # deep inside the occupancy solid, the field must be free to disagree
+    deep_inside = coarse[band] < -pp.SIGN_VOTE_SHELL
+    carving = deep_inside & (sign > 0) & (occupancy < 0)
+    if carving.sum():
+        got = np.sign(field[band][carving])
+        assert (got > 0).mean() > 0.9, "the clamp is blocking the vote from carving inward"
+
+    # well outside it, the vote must never be allowed to claim the voxel
+    far_outside = coarse[band] > pp.SIGN_VOTE_SHELL
+    assert (field[band][far_outside] > 0).all(), "hull expanded beyond the occupancy bound"
+
+
 def test_sign_vote_does_not_inflate_the_hull():
     """The normal vote alone inflated the car ~8% in one axis: where winding
     flips, points outside read as inside and drag the surface out. Occupancy

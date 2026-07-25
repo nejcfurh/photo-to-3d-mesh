@@ -198,12 +198,19 @@ def narrowband_field(mesh: trimesh.Trimesh, solid, coarse, origin, pitch: float)
 
     # The vote alone inflates the hull by up to 8%: where normals point the
     # wrong way, points outside the object read as inside and drag the surface
-    # out with them. Voxelisation marks every voxel the surface passes through,
-    # so occupancy is a trustworthy OUTER BOUND — let the vote decide only
-    # within a shell of the boundary, and take occupancy's word beyond it. All
-    # the sub-voxel accuracy lives in that shell anyway, so nothing is lost.
+    # out with them.
+    #
+    # Voxelisation marks every voxel the surface passes through, so occupancy
+    # OVER-covers: the true solid is a subset of it. That makes the constraint
+    # one-sided. A voxel occupancy calls outside really is outside, so the vote
+    # may not claim it beyond a shell — that is what stops the inflation. But a
+    # voxel occupancy calls inside may be either, so the vote is free to carve
+    # there. Clamping both directions symmetrically is what left the glass
+    # terraced: the greenhouse surface sits well inside the occupancy boundary,
+    # so a symmetric clamp handed it straight back to the quantised grid.
     occupancy_sign = np.where(solid[band], -1.0, 1.0)
-    sign = np.where(np.abs(coarse[band]) <= SIGN_VOTE_SHELL, sign, occupancy_sign)
+    would_expand = (occupancy_sign > 0) & (sign < 0)
+    sign = np.where(would_expand & (coarse[band] > SIGN_VOTE_SHELL), occupancy_sign, sign)
 
     # Where winding flips inside the shell, the vote leaves isolated specks of
     # inverted sign. Neighbours outvote them; filling the rest of the volume
