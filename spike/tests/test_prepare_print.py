@@ -119,6 +119,37 @@ def test_shallow_surfaces_do_not_terrace():
     )
 
 
+def test_field_outside_the_band_cannot_reach_the_isosurface():
+    """Leaving the quantised EDT outside the band was the last source of
+    terracing. Its values start right at BAND_VOXELS, so they were close enough
+    to in-band values to skew an interpolation, and could even open a crossing
+    several voxels off the surface. Everything outside must outrank everything
+    inside, so each crossing lies between two true distances."""
+    dome = trimesh.creation.icosphere(subdivisions=4, radius=0.5)
+    dome.apply_scale([1.0, 1.0, 0.3])
+    m0 = pp.weld(dome)
+    pitch = float(m0.extents.max()) / 96
+    solid, origin = pp.solid_volume(m0, pitch)
+    coarse = pp.coarse_field(solid)
+    field = pp.narrowband_field(m0, solid, coarse, origin, pitch)
+
+    band = np.abs(coarse) <= pp.BAND_VOXELS
+    assert np.abs(field[~band]).min() > pp.BAND_VOXELS, (
+        "out-of-band values can compete with in-band ones"
+    )
+    assert np.abs(field[~band]).min() >= np.abs(field[band]).max(), (
+        "an out-of-band voxel can still place a crossing"
+    )
+    # and no crossing may be struck between two out-of-band voxels
+    for axis in range(3):
+        lo = np.take(field, np.arange(field.shape[axis] - 1), axis=axis)
+        hi = np.take(field, np.arange(1, field.shape[axis]), axis=axis)
+        blo = np.take(band, np.arange(band.shape[axis] - 1), axis=axis)
+        bhi = np.take(band, np.arange(1, band.shape[axis]), axis=axis)
+        stray = (np.sign(lo) != np.sign(hi)) & ~blo & ~bhi
+        assert not stray.any(), f"spurious crossing outside the band on axis {axis}"
+
+
 def test_occupancy_clamp_is_one_sided():
     """Occupancy OVER-covers, so it can veto the vote claiming outside voxels
     (which is what stopped the 8% inflation) but must not veto the vote carving
