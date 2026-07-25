@@ -208,16 +208,9 @@ def narrowband_field(mesh: trimesh.Trimesh, solid, coarse, origin, pitch: float)
     # there. Clamping both directions symmetrically is what left the glass
     # terraced: the greenhouse surface sits well inside the occupancy boundary,
     # so a symmetric clamp handed it straight back to the quantised grid.
-    # Gate on distance to the real triangles, not on distance from the occupancy
-    # boundary. Occupancy is patchy precisely where the source shell is torn —
-    # a car's glazing and roof — so gating on it vetoed the vote for 17.6% of
-    # voxels up there against 9.9% elsewhere, and every veto snaps that crossing
-    # back onto the grid. The inflation this guards against came from voxels far
-    # out in empty space, which is exactly what a large true distance identifies.
     occupancy_sign = np.where(solid[band], -1.0, 1.0)
     would_expand = (occupancy_sign > 0) & (sign < 0)
-    adrift = (dist / pitch) > SIGN_VOTE_SHELL
-    sign = np.where(would_expand & adrift, occupancy_sign, sign)
+    sign = np.where(would_expand & (coarse[band] > SIGN_VOTE_SHELL), occupancy_sign, sign)
 
     # Where winding flips inside the shell, the vote leaves isolated specks of
     # inverted sign. Neighbours outvote them; filling the rest of the volume
@@ -226,15 +219,9 @@ def narrowband_field(mesh: trimesh.Trimesh, solid, coarse, origin, pitch: float)
     volume[band] = sign
     volume = np.sign(ndimage.uniform_filter(volume, size=SIGN_FILTER))
 
-    # Outside the band the field must not merely be "some larger number" — the
-    # quantised EDT was being left there, and its values start at BAND_VOXELS,
-    # close enough to the band's own values to take part in the interpolation
-    # and even to open spurious crossings a few voxels off the surface. Both
-    # pull vertices onto the grid. Refilling monotonically, always outranking
-    # anything inside the band, keeps every crossing between two true distances.
-    field = np.sign(coarse) * (BAND_VOXELS + 1.0 + np.abs(coarse))
+    field = coarse.copy()
     field[band] = (dist / pitch) * np.where(volume[band] < 0, -1.0, 1.0)
-    return field.astype(np.float32)
+    return field
 
 
 def material_smoothness(scene, verts: np.ndarray) -> np.ndarray | None:
