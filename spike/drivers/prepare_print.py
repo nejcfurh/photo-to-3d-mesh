@@ -57,12 +57,18 @@ from trimesh.grouping import group_rows
 # nearest-neighbour query to a few million points.
 BAND_VOXELS = 3.0
 PAD = 4
-# Candidate triangles per band voxel for the exact distance query. Nearest
-# centroid is not always the nearest triangle, so check a handful.
-DISTANCE_CANDIDATES = 12
+# Candidate triangles per band voxel. Nearest centroid is not always the
+# nearest triangle, and the sign vote needs several opinions to be robust.
+DISTANCE_CANDIDATES = 8
 # Band voxels per chunk — bounds peak memory of the point-triangle test.
 DISTANCE_CHUNK = 100_000
 SURFACE_SAMPLES = 500_000
+# Majority-filter width for the sign volume, in voxels.
+SIGN_FILTER = 3
+# How far from the occupancy boundary the normal vote is allowed to override it.
+SIGN_VOTE_SHELL = 1.5
+# Connected components below this share of the faces are dropped as debris.
+FLOATER_MIN_FRACTION = 0.005
 
 # Fidelity gate. The remesh can collapse (a degenerate wedge is perfectly
 # watertight and manifold), so topology alone cannot say the STL is usable.
@@ -100,25 +106,53 @@ def solid_volume(mesh: trimesh.Trimesh, pitch: float, closing: int = 1):
     return solid, origin
 
 
-def exact_distance(triangles: np.ndarray, tree: cKDTree, points: np.ndarray) -> np.ndarray:
-    """Distance from each point to the nearest triangle, exactly.
+def signed_distance_vote(triangles, normals, tree: cKDTree, points: np.ndarray):
+    """Exact distance to the nearest triangle, plus which side the point is on.
 
     A KD-tree over centroids narrows to a few candidates, then the real
     point-to-triangle distance decides. Sampling the surface as a point cloud
     instead would bias the distance by roughly the sample spacing, which shows
     up in the print as surface stipple.
+
+    The side comes from the triangle normals, weighted by 1/d² across all
+    candidates. A single nearest normal is what a clean mesh would use, but
+    TRELLIS output is not consistently wound — `fix_winding` cannot repair the
+    car — so a local consensus is needed to survive individual flipped faces.
     """
-    out = np.empty(len(points), np.float64)
+    dist = np.empty(len(points), np.float64)
+    sign = np.empty(len(points), np.float64)
+    k = min(DISTANCE_CANDIDATES, len(triangles))
     for lo in range(0, len(points), DISTANCE_CHUNK):
         chunk = points[lo : lo + DISTANCE_CHUNK]
-        k = min(DISTANCE_CANDIDATES, len(triangles))
         _, cand = tree.query(chunk, k=k, workers=-1)
         cand = np.atleast_2d(cand)
         repeated = np.repeat(chunk, k, axis=0)
         closest = trimesh.triangles.closest_point(triangles[cand.ravel()], repeated)
-        d = np.linalg.norm(closest - repeated, axis=1).reshape(len(chunk), k)
-        out[lo : lo + DISTANCE_CHUNK] = d.min(axis=1)
-    return out
+        offset = repeated - closest
+        d = np.linalg.norm(offset, axis=1)
+        side = np.sign(np.einsum("ij,ij->i", offset, normals[cand.ravel()]))
+        d = d.reshape(len(chunk), k)
+        weight = 1.0 / (d**2 + 1e-18)
+        tally = (side.reshape(len(chunk), k) * weight).sum(axis=1)
+        dist[lo : lo + DISTANCE_CHUNK] = d.min(axis=1)
+        sign[lo : lo + DISTANCE_CHUNK] = np.where(tally >= 0, 1.0, -1.0)
+    return dist, sign
+
+
+def drop_floaters(mesh: trimesh.Trimesh) -> int:
+    """Remove disconnected debris, keeping the components that matter.
+
+    Returns the number of components removed. A print has to be one solid, and
+    a slicer treats stray shells as real geometry.
+    """
+    labels = connected_component_labels(mesh.face_adjacency, node_count=len(mesh.faces))
+    counts = np.bincount(labels)
+    if len(counts) <= 1:
+        return 0
+    keep = np.nonzero(counts / counts.sum() >= FLOATER_MIN_FRACTION)[0]
+    mesh.update_faces(np.isin(labels, keep))
+    mesh.remove_unreferenced_vertices()
+    return len(counts) - len(keep)
 
 
 def coarse_field(solid) -> np.ndarray:
@@ -143,20 +177,43 @@ def on_outer_surface(points, coarse, solid_shape, origin, pitch, tol=OUTER_SURFA
 def narrowband_field(mesh: trimesh.Trimesh, solid, coarse, origin, pitch: float):
     """Signed field whose zero level is the true surface, to sub-voxel precision.
 
-    Sign comes from the filled volume (robust); magnitude near the surface comes
-    from the real distance to the source triangles (precise).
+    Both terms have to be right. Taking the sign from the occupancy grid looks
+    safe but is not: trimesh voxelises the SURFACE, so a voxel the surface
+    merely passes through is marked occupied even when its centre lies outside.
+    That mislabels a third of the voxels within one voxel of the surface — the
+    exact ones marching cubes interpolates between — and pins the isosurface
+    back onto the half-voxel lattice. It is the terracing, and it caps accuracy
+    at ~0.45 voxels no matter how precise the distances are (measured 0.012).
     """
     band = np.abs(coarse) <= BAND_VOXELS
     centers = np.array(np.nonzero(band)).T * pitch + origin
 
     tris = np.asarray(mesh.triangles)
-    tris = tris[on_outer_surface(tris.mean(axis=1), coarse, solid.shape, origin, pitch)]
+    keep = on_outer_surface(tris.mean(axis=1), coarse, solid.shape, origin, pitch)
+    tris, normals = tris[keep], np.asarray(mesh.face_normals)[keep]
     if len(tris) < 16:  # degenerate input — fall back to the coarse field
         return coarse
 
-    dist = exact_distance(tris, cKDTree(tris.mean(axis=1)), centers)
+    dist, sign = signed_distance_vote(tris, normals, cKDTree(tris.mean(axis=1)), centers)
+
+    # The vote alone inflates the hull by up to 8%: where normals point the
+    # wrong way, points outside the object read as inside and drag the surface
+    # out with them. Voxelisation marks every voxel the surface passes through,
+    # so occupancy is a trustworthy OUTER BOUND — let the vote decide only
+    # within a shell of the boundary, and take occupancy's word beyond it. All
+    # the sub-voxel accuracy lives in that shell anyway, so nothing is lost.
+    occupancy_sign = np.where(solid[band], -1.0, 1.0)
+    sign = np.where(np.abs(coarse[band]) <= SIGN_VOTE_SHELL, sign, occupancy_sign)
+
+    # Where winding flips inside the shell, the vote leaves isolated specks of
+    # inverted sign. Neighbours outvote them; filling the rest of the volume
+    # with the occupancy sign gives the filter a sane surround to read.
+    volume = np.where(solid, -1.0, 1.0).astype(np.float32)
+    volume[band] = sign
+    volume = np.sign(ndimage.uniform_filter(volume, size=SIGN_FILTER))
+
     field = coarse.copy()
-    field[band] = (dist / pitch) * np.where(solid[band], -1.0, 1.0)
+    field[band] = (dist / pitch) * np.where(volume[band] < 0, -1.0, 1.0)
     return field
 
 
@@ -245,7 +302,7 @@ def main() -> None:
     ap.add_argument("--origin", choices=["bottom", "center"], default="bottom")
     ap.add_argument("--resolution", type=int, default=256,
                     help="voxels across the longest axis — higher = more detail, bigger STL")
-    ap.add_argument("--smooth", type=int, default=8,
+    ap.add_argument("--smooth", type=int, default=4,
                     help="max smoothing iterations; glossy regions get all of them")
     args = ap.parse_args()
 
@@ -276,6 +333,9 @@ def main() -> None:
         smoothness = np.zeros(len(mesh.vertices), np.float32)
     weighted_taubin(mesh, 0.35 + 0.65 * smoothness, iterations=args.smooth)
     cleanup(mesh)
+    floaters = drop_floaters(mesh)
+    if floaters:
+        cleanup(mesh)
 
     # --- fidelity: does the STL still resemble what came in? ---
     # Measured before the print transform, so both meshes share a frame.

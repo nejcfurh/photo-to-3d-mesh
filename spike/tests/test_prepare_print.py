@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 import trimesh
 from skimage import measure
+from trimesh.graph import connected_component_labels
 
 DRIVER = Path(__file__).resolve().parents[1] / "drivers" / "prepare_print.py"
 _spec = importlib.util.spec_from_file_location("prepare_print", DRIVER)
@@ -64,7 +65,11 @@ def test_weld_recovers_connectivity_split_by_uv_seams():
 
 def test_sdf_beats_binary_marching_cubes_on_a_known_sphere():
     """The core claim: a binary occupancy grid quantises the surface to a
-    half-voxel lattice, and no amount of Taubin removes that."""
+    half-voxel lattice, and no amount of Taubin removes that.
+
+    Measured ~0.45 voxels for binary vs ~0.016 for the signed field, so the
+    bound here is loose enough to survive tuning and tight enough that losing
+    the sub-voxel sign would trip it."""
     sphere = trimesh.creation.icosphere(subdivisions=5, radius=0.4)
 
     binary, pitch = _remesh(sphere, 128, use_sdf=False, taubin=12)
@@ -72,9 +77,46 @@ def test_sdf_beats_binary_marching_cubes_on_a_known_sphere():
 
     binary_err = _radial_error(binary, 0.4).mean() / pitch
     sdf_err = _radial_error(sdf, 0.4).mean() / pitch
-    assert sdf_err < binary_err * 0.8, (
-        f"SDF should be much closer to the true sphere: {sdf_err:.3f} vs {binary_err:.3f} voxels"
+    assert sdf_err < 0.10, f"expected sub-0.1-voxel accuracy, got {sdf_err:.4f}"
+    assert sdf_err < binary_err * 0.2, (
+        f"SDF should be far closer to the true sphere: {sdf_err:.4f} vs {binary_err:.4f} voxels"
     )
+
+
+def test_sign_vote_does_not_inflate_the_hull():
+    """The normal vote alone inflated the car ~8% in one axis: where winding
+    flips, points outside read as inside and drag the surface out. Occupancy
+    bounds the vote to a shell, which is what keeps the size honest."""
+    box = trimesh.creation.box(extents=[0.6, 0.4, 1.0])
+    # flip a third of the faces to imitate TRELLIS's inconsistent winding
+    broken = box.copy()
+    faces = np.asarray(broken.faces).copy()
+    faces[::3] = faces[::3][:, ::-1]
+    broken = trimesh.Trimesh(vertices=broken.vertices, faces=faces, process=False)
+
+    out, _ = _remesh(broken, 96, use_sdf=True, taubin=2)
+    ratio = out.extents / box.extents
+    assert np.all(ratio < 1.08), f"hull inflated beyond tolerance: {ratio.round(4)}"
+    assert np.all(ratio > 0.92), f"hull shrank beyond tolerance: {ratio.round(4)}"
+
+
+def test_drop_floaters_leaves_one_solid():
+    """A print has to be a single body; a slicer treats debris as real."""
+    body = trimesh.creation.icosphere(subdivisions=4, radius=1.0)
+    speck = trimesh.creation.icosphere(subdivisions=0, radius=0.02)
+    speck.apply_translation([3.0, 0, 0])
+    combined = trimesh.util.concatenate([body, speck])
+    share = len(speck.faces) / len(combined.faces)
+    assert share < pp.FLOATER_MIN_FRACTION, f"fixture speck is not debris ({share:.4f})"
+
+    removed = pp.drop_floaters(combined)
+    labels = connected_component_labels(
+        combined.face_adjacency, node_count=len(combined.faces)
+    )
+    assert removed == 1, f"expected 1 component removed, got {removed}"
+    assert len(np.bincount(labels)) == 1, "the body should be all that is left"
+    assert len(combined.faces) == len(body.faces)
+    assert combined.is_watertight
 
 
 def test_taubin_cannot_fix_binary_quantisation():
