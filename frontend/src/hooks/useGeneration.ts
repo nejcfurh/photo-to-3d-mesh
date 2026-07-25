@@ -16,6 +16,7 @@ export function useGeneration(client: GenerationClient) {
   const jobIdRef = useRef<string | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const aliveRef = useRef(true)
+  const startingRef = useRef(false)
 
   useEffect(() => {
     aliveRef.current = true
@@ -58,6 +59,10 @@ export function useGeneration(client: GenerationClient) {
 
   const start = useCallback(
     async (photo: File) => {
+      // A second submit while the upload is in flight would race the single
+      // worker and come back as a spurious "already running" failure.
+      if (startingRef.current || jobIdRef.current) return
+      startingRef.current = true
       setState({ phase: 'starting' })
       try {
         const id = await client.create(photo)
@@ -73,6 +78,8 @@ export function useGeneration(client: GenerationClient) {
               ? 'A generation is already running — wait for it to finish.'
               : 'Could not start the generation. Is the backend running?',
         })
+      } finally {
+        startingRef.current = false
       }
     },
     [client, poll],
@@ -86,6 +93,7 @@ export function useGeneration(client: GenerationClient) {
 
   const reset = useCallback(() => {
     jobIdRef.current = null
+    startingRef.current = false
     if (timerRef.current) clearTimeout(timerRef.current)
     setState({ phase: 'idle' })
   }, [])
