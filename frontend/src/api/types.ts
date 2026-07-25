@@ -26,6 +26,13 @@ export interface PrintReport {
   boundaryEdges: number
   dimensionsMm: number[]
   componentsRemoved: number
+  /** 0..1 — how much of the generated shape the printable mesh reproduces. */
+  surfaceCoverage: number
+  /** 95th-percentile surface deviation, in voxels. */
+  surfaceDeviationVox: number
+  volumeRatio: number
+  /** Smoothing was steered by the baked metallic-roughness map. */
+  materialGuided: boolean
 }
 
 export interface PrintResult {

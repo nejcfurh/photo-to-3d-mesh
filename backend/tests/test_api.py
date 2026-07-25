@@ -33,6 +33,10 @@ FAKE_REPORT = {
     "boundary_edges": 0,
     "dimensions_mm": [10.0, 20.0, 50.0],
     "components_removed": 3,
+    "surface_coverage": 1.0,
+    "surface_deviation_vox": 1.02,
+    "volume_ratio": 0.977,
+    "material_guided": True,
 }
 
 

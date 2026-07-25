@@ -79,6 +79,10 @@ export const httpClient: GenerationClient = {
         boundary_edges: number
         dimensions_mm: number[]
         components_removed: number
+        surface_coverage: number
+        surface_deviation_vox: number
+        volume_ratio: number
+        material_guided: boolean
       }
     }
     return {
@@ -92,6 +96,10 @@ export const httpClient: GenerationClient = {
         boundaryEdges: dto.report.boundary_edges,
         dimensionsMm: dto.report.dimensions_mm,
         componentsRemoved: dto.report.components_removed,
+        surfaceCoverage: dto.report.surface_coverage,
+        surfaceDeviationVox: dto.report.surface_deviation_vox,
+        volumeRatio: dto.report.volume_ratio,
+        materialGuided: dto.report.material_guided,
       },
     }
   },
