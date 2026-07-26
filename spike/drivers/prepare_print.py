@@ -344,12 +344,16 @@ def main() -> None:
     ap.add_argument("output")
     ap.add_argument("--height-mm", type=float, default=50.0)
     ap.add_argument("--origin", choices=["bottom", "center"], default="bottom")
-    # Residual step height is one voxel, so resolution sets how visible the
-    # terracing is: 0.62mm at 256 on a 155mm car, 0.41mm at 384, 0.31mm at 512.
-    # Triangle count grows with the square of it, so 384 is the point where the
-    # steps stop reading without the STL becoming unwieldy.
-    ap.add_argument("--resolution", type=int, default=384,
-                    help="voxels across the longest axis — higher = finer steps, bigger STL")
+    # Resolution trades two defects against each other, because the source
+    # shell is torn (12k open edges). A fine grid places shallow surfaces well —
+    # step height is one voxel, 0.62mm at 256 on a 155mm car against 0.41mm at
+    # 384 — but it also reproduces every tear instead of bridging it: through
+    # holes go 377 at 256, 1365 at 384, 2256 at 512. Sealing harder barely helps
+    # (6 closing iterations only reach 1002). Holes are a printing defect where
+    # terracing is cosmetic, so the default stays coarse until the source mesh
+    # itself is cleaner.
+    ap.add_argument("--resolution", type=int, default=256,
+                    help="voxels across the longest axis — higher = finer steps, more holes")
     ap.add_argument("--smooth", type=int, default=4,
                     help="max smoothing iterations; glossy regions get all of them")
     args = ap.parse_args()
