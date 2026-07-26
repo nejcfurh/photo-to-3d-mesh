@@ -50,6 +50,14 @@ function Report({ report }: { report: PrintReport }) {
           <dt>Open edges</dt>
           <dd className="text-fg tabular-nums">{report.boundaryEdges}</dd>
         </div>
+        <div className="flex justify-between">
+          <dt title="How much of the generated shape the printable mesh reproduces">
+            Shape match
+          </dt>
+          <dd className="text-fg tabular-nums">
+            {(report.surfaceCoverage * 100).toFixed(1)}%
+          </dd>
+        </div>
       </dl>
     </div>
   )

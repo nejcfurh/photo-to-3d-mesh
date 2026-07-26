@@ -38,7 +38,7 @@ class PrintRequest(BaseModel):
 
 
 class PrintReport(BaseModel):
-    status: str
+    status: Literal["healthy", "warning", "error"]
     triangles: int
     watertight: bool
     volume_mm3: float
@@ -46,6 +46,13 @@ class PrintReport(BaseModel):
     boundary_edges: int
     dimensions_mm: list[float]
     components_removed: int
+    # Fidelity of the remesh against the generated mesh. Topology alone cannot
+    # tell a good STL from a collapsed one — a degenerate wedge is watertight.
+    surface_coverage: float
+    surface_deviation_vox: float
+    volume_ratio: float
+    # Whether the baked metallic-roughness map was available to steer smoothing.
+    material_guided: bool
 
 
 class PrintResponse(BaseModel):

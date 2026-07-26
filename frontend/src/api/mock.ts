@@ -54,6 +54,10 @@ export const mockClient: GenerationClient = {
         boundaryEdges: 0,
         dimensionsMm: [32, 41, height],
         componentsRemoved: 7,
+        surfaceCoverage: 1,
+        surfaceDeviationVox: 1.02,
+        volumeRatio: 0.977,
+        materialGuided: true,
       },
     }
   },

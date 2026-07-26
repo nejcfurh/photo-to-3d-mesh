@@ -62,6 +62,7 @@ export default function App() {
             <UploadZone
               file={file}
               previewUrl={previewUrl}
+              busy={state.phase === 'starting'}
               onSelect={setFile}
               onGenerate={() => file && void start(file)}
             />
